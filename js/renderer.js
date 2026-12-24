@@ -212,18 +212,31 @@ class Renderer {
     ctx.fill();
     ctx.restore();
 
-    // Internal platforms (horizontal and vertical orientations)
+    // Internal platforms (horizontal, vertical, and switch-linked)
     for (const plat of level.platforms) {
+      const active = level.isPlatformActive(plat);
+
+      if (!active) {
+        // Ghosted outline for locked switch-activated platform
+        ctx.save();
+        ctx.strokeStyle = "rgba(79, 209, 197, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 5]);
+        ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+        ctx.restore();
+        continue;
+      }
+
       // Subtle drop shadow
       ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
       ctx.fillRect(plat.x + 2, plat.y + 4, plat.w, plat.h);
 
       // Platform body
-      ctx.fillStyle = config.COLORS.PLATFORM;
+      ctx.fillStyle = plat.requiresSwitch ? "#1f5f6b" : config.COLORS.PLATFORM;
       ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
 
       // Orientation-aware highlight strip
-      ctx.fillStyle = config.COLORS.PLATFORM_TOP;
+      ctx.fillStyle = plat.requiresSwitch ? config.COLORS.ACCENT : config.COLORS.PLATFORM_TOP;
       if (plat.h > plat.w) {
         ctx.fillRect(plat.x, plat.y, 3, plat.h);
       } else {
@@ -231,9 +244,44 @@ class Renderer {
       }
 
       // Crisp border
-      ctx.strokeStyle = config.COLORS.WALL_BORDER;
+      ctx.strokeStyle = plat.requiresSwitch ? config.COLORS.ACCENT : config.COLORS.WALL_BORDER;
       ctx.lineWidth = 1;
       ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+    }
+
+    // Environmental switches and connecting link lines
+    for (const sw of level.switches) {
+      const target = level.platforms.find((p) => p.id === sw.targetId);
+      if (target) {
+        ctx.save();
+        ctx.strokeStyle = sw.activated ? "rgba(79, 209, 197, 0.65)" : "rgba(79, 209, 197, 0.22)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 6]);
+        ctx.beginPath();
+        ctx.moveTo(sw.x, sw.y);
+        ctx.lineTo(target.x + target.w / 2, target.y + target.h / 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(sw.x, sw.y);
+      ctx.fillStyle = sw.activated ? "rgba(79, 209, 197, 0.35)" : "rgba(79, 209, 197, 0.12)";
+      ctx.beginPath();
+      ctx.arc(0, 0, sw.radius * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = sw.activated ? config.COLORS.ACCENT : "#90cdf4";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, sw.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = sw.activated ? config.COLORS.ACCENT : "#2a4365";
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     // Obstacles (spike strips)

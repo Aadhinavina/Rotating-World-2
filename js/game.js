@@ -168,6 +168,15 @@ class Game {
     // Update player physics & collisions relative to current gravity orientation
     this.player.update(dt, this.input, this.level.getSolids(), this.state.targetAngle);
 
+    // Check environmental switch activation
+    const px = this.player.x + this.player.w / 2;
+    const py = this.player.y + this.player.h / 2;
+    for (const sw of this.level.switches) {
+      if (!sw.activated && Math.hypot(px - sw.x, py - sw.y) <= sw.radius + 14) {
+        sw.activated = true;
+      }
+    }
+
     // Check static and moving hazard collisions
     const hitObstacle = CollisionSystem.checkObstacles(this.player, this.level.getHazards());
     if (hitObstacle) {
@@ -178,8 +187,6 @@ class Game {
     }
 
     // Check goal portal completion
-    const px = this.player.x + this.player.w / 2;
-    const py = this.player.y + this.player.h / 2;
     const distToGoal = Math.hypot(px - this.level.goal.x, py - this.level.goal.y);
     if (distToGoal <= this.level.goal.radius + 10) {
       if (this.levelIndex + 1 < Level.count) {

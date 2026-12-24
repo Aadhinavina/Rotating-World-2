@@ -20,6 +20,7 @@ const LEVEL_DATA = [
       { id: "l1-obs-2", x: 166, y: 20, w: 14, h: 52, direction: "left" },
     ],
     movingObstacles: [],
+    switches: [],
     hints: [
       { x: -116, y: 126, text: "A/D · MOVE" },
       { x: -116, y: 142, text: "SPACE · JUMP" },
@@ -42,6 +43,8 @@ const LEVEL_DATA = [
       { id: "l2-center-bar", x: -56, y: -16, w: 120, h: 16 },
       { id: "l2-left-pillar", x: -96, y: -104, w: 16, h: 88 },
       { id: "l2-top-shelf", x: 32, y: -112, w: 96, h: 16 },
+      // Switch-activated bridge leading to the goal ledge
+      { id: "l2-goal-bridge", x: -96, y: -104, w: 68, h: 16, requiresSwitch: "l2-sw-1" },
       { id: "l2-goal-ledge", x: -180, y: -104, w: 84, h: 16 },
     ],
     obstacles: [
@@ -65,8 +68,19 @@ const LEVEL_DATA = [
         phase: 0,
       },
     ],
+    switches: [
+      {
+        id: "l2-sw-1",
+        x: 80,
+        y: -124,
+        radius: 12,
+        targetId: "l2-goal-bridge",
+        activated: false,
+      },
+    ],
     hints: [
       { x: -136, y: -158, text: "GOAL" },
+      { x: 80, y: -146, text: "SWITCH" },
       { x: 10, y: -38, text: "WATCH THE HAZARDS" },
     ],
     spawn: { x: -136, y: 160 },
@@ -108,6 +122,7 @@ class Level {
     this.platforms = data.platforms.map((p) => ({ ...p }));
     this.obstacles = data.obstacles.map((o) => ({ ...o }));
     this.movingObstacles = data.movingObstacles.map((m) => ({ ...m }));
+    this.switches = (data.switches || []).map((sw) => ({ ...sw }));
     this.hints = data.hints.map((hint) => ({ ...hint }));
     this.spawn = { ...data.spawn };
     this.goal = { ...data.goal };
@@ -132,10 +147,21 @@ class Level {
   }
 
   /**
-   * Returns all solid collision rectangles in the level.
+   * Returns true if a platform is currently solid (either unconditional
+   * or unlocked by an activated switch).
+   */
+  isPlatformActive(plat) {
+    if (!plat.requiresSwitch) return true;
+    const sw = this.switches.find((s) => s.id === plat.requiresSwitch);
+    return Boolean(sw && sw.activated);
+  }
+
+  /**
+   * Returns all currently solid collision rectangles in the level.
    */
   getSolids() {
-    return [this.ground, ...this.walls, ...this.platforms];
+    const activePlatforms = this.platforms.filter((p) => this.isPlatformActive(p));
+    return [this.ground, ...this.walls, ...activePlatforms];
   }
 
   /**

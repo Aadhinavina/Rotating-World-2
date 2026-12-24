@@ -23,6 +23,7 @@ class Game {
       rotations: 0,
       rotationsRemaining: this.level.maxRotations,
       maxRotations: this.level.maxRotations,
+      score: 0,
       runTime: 0,
       pivot: {
         x: this.player.x + this.player.w / 2,
@@ -178,6 +179,7 @@ class Game {
     for (const sw of this.level.switches) {
       if (!sw.activated && Math.hypot(px - sw.x, py - sw.y) <= sw.radius + 14) {
         sw.activated = true;
+        this.state.score += 100;
       }
     }
 
@@ -187,12 +189,15 @@ class Game {
       this.state.mode = "dead";
       this.state.deathTimer = 0.65;
       this.state.deaths += 1;
+      this.state.score = Math.max(0, this.state.score - 50);
       return;
     }
 
     // Check goal portal completion
     const distToGoal = Math.hypot(px - this.level.goal.x, py - this.level.goal.y);
     if (distToGoal <= this.level.goal.radius + 10) {
+      const bonus = 500 + this.state.rotationsRemaining * 50;
+      this.state.score += bonus;
       if (this.levelIndex + 1 < Level.count) {
         this.state.mode = "won";
       } else {
@@ -234,6 +239,7 @@ class Game {
     if (resetStats) {
       this.state.deaths = 0;
       this.state.rotations = 0;
+      this.state.score = 0;
       this.state.runTime = 0;
     }
     this.state.pivot.x = this.player.x + this.player.w / 2;

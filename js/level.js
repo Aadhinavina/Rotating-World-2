@@ -8,6 +8,7 @@ const LEVEL_DATA = [
   {
     number: 1,
     name: "First Turn",
+    maxRotations: 8,
     platforms: [
       { id: "l1-step-1", x: -180, y: 98, w: 112, h: 16 },
       { id: "l1-pillar-1", x: -16, y: 8, w: 16, h: 108 },
@@ -36,6 +37,7 @@ const LEVEL_DATA = [
   {
     number: 2,
     name: "Crossroads",
+    maxRotations: 10,
     platforms: [
       { id: "l2-start-ledge", x: -180, y: 108, w: 88, h: 16 },
       { id: "l2-lower-right", x: 56, y: 108, w: 124, h: 16 },
@@ -95,6 +97,7 @@ class Level {
 
     this.number = data.number;
     this.name = data.name;
+    this.maxRotations = data.maxRotations || 8;
     this.halfSize = 180;
     this.wallThickness = 18;
 

@@ -462,6 +462,8 @@ class Renderer {
       this.drawDebugHud(state, player);
     }
 
+    this.drawRotationEnergyHud(state);
+
     if (state.mode === "dead") {
       this.drawOverlay("HAZARD HIT", "Recovering...", "rgba(155, 44, 44, 0.42)");
     } else if (state.mode === "won") {
@@ -477,6 +479,50 @@ class Renderer {
         "rgba(15, 23, 42, 0.78)"
       );
     }
+  }
+
+  /**
+   * Draws the rotation energy counter and pip bar in the top-right corner.
+   */
+  drawRotationEnergyHud(state) {
+    const { ctx, logicalWidth, config } = this;
+    const total = state.maxRotations || 0;
+    const remaining = state.rotationsRemaining || 0;
+    if (total <= 0) return;
+
+    const pipW = 14;
+    const pipH = 10;
+    const gap = 4;
+    const barW = total * pipW + (total - 1) * gap;
+    const startX = logicalWidth - barW - 18;
+    const startY = 30;
+
+    ctx.save();
+    ctx.textAlign = "right";
+    ctx.textBaseline = "top";
+    ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = remaining > 0 ? config.COLORS.ACCENT : config.COLORS.OBSTACLE;
+    ctx.fillText(
+      remaining > 0
+        ? `ROTATION ENERGY: ${remaining}/${total}`
+        : `ENERGY EMPTY — PRESS R`,
+      logicalWidth - 18,
+      12
+    );
+
+    for (let i = 0; i < total; i++) {
+      const x = startX + i * (pipW + gap);
+      ctx.fillStyle =
+        i < remaining ? config.COLORS.ACCENT : "rgba(139, 148, 158, 0.2)";
+      ctx.strokeStyle =
+        i < remaining ? "#81e6d9" : "rgba(139, 148, 158, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(x, startY, pipW, pipH, 3);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   /**

@@ -21,6 +21,8 @@ class Game {
       deathTimer: 0,
       deaths: 0,
       rotations: 0,
+      rotationsRemaining: this.level.maxRotations,
+      maxRotations: this.level.maxRotations,
       runTime: 0,
       pivot: {
         x: this.player.x + this.player.w / 2,
@@ -134,16 +136,18 @@ class Game {
     // Handle 90-degree world rotation input (Q/Z anticlockwise, E/C clockwise)
     const rotLeft = this.input.consumeRotateLeft();
     const rotRight = this.input.consumeRotateRight();
-    if (!this.state.isRotating && this.state.rotateCooldown === 0) {
+    if (!this.state.isRotating && this.state.rotateCooldown === 0 && this.state.rotationsRemaining > 0) {
       if (rotLeft && !rotRight) {
         this.state.targetAngle -= Math.PI / 2;
         this.state.isRotating = true;
         this.state.rotations += 1;
+        this.state.rotationsRemaining -= 1;
         this.input.clearRotationBuffer();
       } else if (rotRight && !rotLeft) {
         this.state.targetAngle += Math.PI / 2;
         this.state.isRotating = true;
         this.state.rotations += 1;
+        this.state.rotationsRemaining -= 1;
         this.input.clearRotationBuffer();
       }
     }
@@ -225,6 +229,8 @@ class Game {
     this.state.isRotating = false;
     this.state.rotateCooldown = 0.1;
     this.state.deathTimer = 0;
+    this.state.maxRotations = this.level.maxRotations;
+    this.state.rotationsRemaining = this.level.maxRotations;
     if (resetStats) {
       this.state.deaths = 0;
       this.state.rotations = 0;

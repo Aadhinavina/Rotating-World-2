@@ -109,6 +109,62 @@ class CollisionSystem {
     } else if (prevGrounded && !player.grounded && gravVel >= 0) {
       player.justStartedFalling = true;
     }
+
+    // Safety pass: push player out of any residual overlap after rotation
+    CollisionSystem.depolarize(player, solids);
+  }
+
+  /**
+   * Pushes the player out of any overlapping solid along the minimum
+   * penetration axis (MTV) to prevent getting stuck after a rotation.
+   */
+  static depolarize(player, solids) {
+    for (const solid of solids) {
+      if (!CollisionSystem.intersects(player, solid)) continue;
+
+      const overlapLeft = player.x + player.w - solid.x;
+      const overlapRight = solid.x + solid.w - player.x;
+      const overlapTop = player.y + player.h - solid.y;
+      const overlapBottom = solid.y + solid.h - player.y;
+
+      const minOverlapX = Math.min(overlapLeft, overlapRight);
+      const minOverlapY = Math.min(overlapTop, overlapBottom);
+
+      if (minOverlapX < minOverlapY) {
+        if (overlapLeft < overlapRight) {
+          player.x = solid.x - player.w;
+        } else {
+          player.x = solid.x + solid.w;
+        }
+        player.vx = 0;
+      } else {
+        if (overlapTop < overlapBottom) {
+          player.y = solid.y - player.h;
+        } else {
+          player.y = solid.y + solid.h;
+        }
+        player.vy = 0;
+      }
+    }
+  }
+
+  /**
+   * Checks if the player touches any obstacle (spikes).
+   * Uses a slightly inset hitbox for fair, forgiving collision feel.
+   */
+  static checkObstacles(player, obstacles, inset = 3) {
+    for (const obs of obstacles) {
+      const box = {
+        x: obs.x + inset,
+        y: obs.y + inset,
+        w: Math.max(2, obs.w - inset * 2),
+        h: Math.max(2, obs.h - inset * 2),
+      };
+      if (CollisionSystem.intersects(player, box)) {
+        return obs;
+      }
+    }
+    return null;
   }
 
   static _markGrounded(player, solid) {

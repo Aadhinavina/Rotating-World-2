@@ -393,7 +393,7 @@ class Renderer {
     ctx.textBaseline = "top";
     ctx.fillText(`FPS: ${state.fps}`, 14, 12);
     ctx.fillText(`STATE: ${state.mode.toUpperCase()}`, 14, 28);
-    ctx.fillText(`PHASE: 7 — GRAVITY`, 14, 44);
+    ctx.fillText(`PHASE: 8 — ROTATED COLLISION`, 14, 44);
     ctx.fillText(`CONTACT: ${contact}  |  ANGLE: ${angleDeg}°`, 14, 60);
     ctx.fillText(`MOVE: A/D or ←/→  |  JUMP: W/↑/SPACE  |  ROTATE: Q/Z (↺) E/C (↻)`, 14, 76);
     ctx.restore();

@@ -122,6 +122,8 @@ class Game {
       this.state.isRotating = false;
       this.state.rotateCooldown = 0.06; // Brief anti-bounce cooldown
       this.input.clearRotationBuffer();
+      // Ensure player is cleanly separated from solids after rotation finishes
+      CollisionSystem.depolarize(this.player, this.level.getSolids());
     } else if (Math.abs(angleDiff) >= 0.002) {
       const ease = 1 - Math.exp(-13 * dt);
       this.state.worldAngle += angleDiff * ease;
@@ -130,12 +132,32 @@ class Game {
     // Update player physics & collisions relative to current gravity orientation
     this.player.update(dt, this.input, this.level.getSolids(), this.state.targetAngle);
 
+    // Check obstacle (spike) collisions and respawn cleanly on hit
+    const hitObstacle = CollisionSystem.checkObstacles(this.player, this.level.obstacles);
+    if (hitObstacle) {
+      this._respawnPlayer();
+    }
+
     // Keep the rotation pivot smoothly centered near the player
     const targetPivotX = this.player.x + this.player.w / 2;
     const targetPivotY = this.player.y + this.player.h / 2;
     const pivotEase = 1 - Math.exp(-8 * dt);
     this.state.pivot.x += (targetPivotX - this.state.pivot.x) * pivotEase;
     this.state.pivot.y += (targetPivotY - this.state.pivot.y) * pivotEase;
+  }
+
+  /**
+   * Resets player and world orientation cleanly back to spawn.
+   */
+  _respawnPlayer() {
+    this.player.reset(this.level.spawn);
+    this.state.worldAngle = 0;
+    this.state.targetAngle = 0;
+    this.state.isRotating = false;
+    this.state.rotateCooldown = 0.1;
+    this.state.pivot.x = this.player.x + this.player.w / 2;
+    this.state.pivot.y = this.player.y + this.player.h / 2;
+    this.input.clearRotationBuffer();
   }
 
   /**

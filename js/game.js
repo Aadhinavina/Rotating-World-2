@@ -5,6 +5,7 @@ class Game {
   constructor(canvas, config) {
     this.config = config;
     this.renderer = new Renderer(canvas, config);
+    this.audio = new SoundManager();
     this.input = new InputHandler();
     this.levelIndex = 0;
     this.level = new Level(this.levelIndex);
@@ -145,12 +146,14 @@ class Game {
         this.state.isRotating = true;
         this.state.rotations += 1;
         this.state.rotationsRemaining -= 1;
+        this.audio.playRotate(false);
         this.input.clearRotationBuffer();
       } else if (rotRight && !rotLeft) {
         this.state.targetAngle += Math.PI / 2;
         this.state.isRotating = true;
         this.state.rotations += 1;
         this.state.rotationsRemaining -= 1;
+        this.audio.playRotate(true);
         this.input.clearRotationBuffer();
       }
     }
@@ -174,6 +177,9 @@ class Game {
 
     // Update player physics & collisions relative to current gravity orientation
     this.player.update(dt, this.input, this.level.getSolids(), this.state.targetAngle);
+    if (this.player.justLanded) {
+      this.audio.playLand(Math.min(1, this.player.lastLandImpact / this.config.PLAYER.MAX_FALL_SPEED));
+    }
 
     // Check environmental switch activation
     const px = this.player.x + this.player.w / 2;
@@ -182,6 +188,7 @@ class Game {
       if (!sw.activated && Math.hypot(px - sw.x, py - sw.y) <= sw.radius + 14) {
         sw.activated = true;
         this.state.score += 100;
+        this.audio.playSwitch();
       }
     }
 
@@ -191,6 +198,7 @@ class Game {
       this.state.deaths += 1;
       this.state.lives = Math.max(0, this.state.lives - 1);
       this.state.score = Math.max(0, this.state.score - 50);
+      this.audio.playDeath();
 
       if (this.state.lives <= 0) {
         this.state.mode = "gameover";
@@ -206,6 +214,7 @@ class Game {
     if (distToGoal <= this.level.goal.radius + 10) {
       const bonus = 500 + this.state.rotationsRemaining * 50;
       this.state.score += bonus;
+      this.audio.playWin();
       if (this.levelIndex + 1 < Level.count) {
         this.state.mode = "won";
       } else {

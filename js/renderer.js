@@ -598,6 +598,11 @@ class Renderer {
     ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.fillText("TIME", logicalWidth / 2, 34);
 
+    // Subtle bottom control legend
+    ctx.fillStyle = "rgba(139, 148, 158, 0.72)";
+    ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText("A/D or ←/→ Move  ·  W/↑/Space Jump  ·  Q/Z (↺) E/C (↻) Rotate  ·  R Restart", logicalWidth / 2, this.logicalHeight - 16);
+
     ctx.restore();
   }
 }

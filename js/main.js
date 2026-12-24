@@ -14,11 +14,25 @@ window.addEventListener("DOMContentLoaded", () => {
     game.handleResize();
   });
 
+  // Unlock Web Audio on first user interaction
+  const unlockAudio = () => game.audio.unlock();
+  window.addEventListener("keydown", unlockAudio, { once: true });
+  window.addEventListener("pointerdown", unlockAudio, { once: true });
+
   // Wire up navigation & restart buttons
   const btnRestart = document.getElementById("btn-restart");
   const btnLevel1 = document.getElementById("btn-level-1");
   const btnLevel2 = document.getElementById("btn-level-2");
   const btnNext = document.getElementById("btn-next");
+  const btnSound = document.getElementById("btn-sound");
+
+  if (btnSound) {
+    btnSound.addEventListener("click", () => {
+      const enabled = game.audio.toggle();
+      btnSound.textContent = enabled ? "🔊 Sound" : "🔇 Muted";
+      btnSound.blur();
+    });
+  }
 
   if (btnRestart) {
     btnRestart.addEventListener("click", () => {

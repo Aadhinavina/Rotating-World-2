@@ -21,6 +21,19 @@ class Player {
     this.scaleX = 1;
     this.scaleY = 1;
 
+    // Contact & landing/falling state (managed by CollisionSystem)
+    this.onGround = false;
+    this.onPlatform = false;
+    this.onWallLeft = false;
+    this.onWallRight = false;
+    this.hitCeiling = false;
+    this.groundContact = null;
+    this.justLanded = false;
+    this.justStartedFalling = false;
+    this.lastLandImpact = 0;
+    this.fallStartY = null;
+    this.fallDistance = 0;
+
     // Coyote time & jump buffer timers for responsive feel
     this._coyoteTimer = 0;
     this._jumpBufferTimer = 0;
@@ -32,6 +45,17 @@ class Player {
     this.vx = 0;
     this.vy = 0;
     this.grounded = false;
+    this.onGround = false;
+    this.onPlatform = false;
+    this.onWallLeft = false;
+    this.onWallRight = false;
+    this.hitCeiling = false;
+    this.groundContact = null;
+    this.justLanded = false;
+    this.justStartedFalling = false;
+    this.lastLandImpact = 0;
+    this.fallStartY = null;
+    this.fallDistance = 0;
     this.facing = 1;
     this.animState = "idle";
     this.scaleX = 1;
@@ -89,21 +113,14 @@ class Player {
     // Apply gravity
     this.vy = Math.min(this.vy + this.cfg.GRAVITY * dt, this.cfg.MAX_FALL_SPEED);
 
-    const wasGrounded = this.grounded;
+    // Move & resolve collisions using the dedicated CollisionSystem
+    CollisionSystem.resolvePlayer(this, dt, solids);
 
-    // Move & resolve horizontal collisions
-    this.x += this.vx * dt;
-    this._resolveCollisions(solids, "x");
-
-    // Move & resolve vertical collisions
-    this.grounded = false;
-    this.y += this.vy * dt;
-    this._resolveCollisions(solids, "y");
-
-    // Landing squash
-    if (!wasGrounded && this.grounded) {
-      this.scaleX = 1.24;
-      this.scaleY = 0.78;
+    // Scale landing squash based on vertical impact speed
+    if (this.justLanded) {
+      const impact = Math.min(1, this.lastLandImpact / this.cfg.MAX_FALL_SPEED);
+      this.scaleX = 1.12 + impact * 0.24;
+      this.scaleY = 0.88 - impact * 0.2;
     }
 
     // Update animation state and spring scale back to normal
@@ -118,34 +135,6 @@ class Player {
       this.animState = "run";
     } else {
       this.animState = "idle";
-    }
-  }
-
-  _resolveCollisions(solids, axis) {
-    for (const s of solids) {
-      if (
-        this.x < s.x + s.w &&
-        this.x + this.w > s.x &&
-        this.y < s.y + s.h &&
-        this.y + this.h > s.y
-      ) {
-        if (axis === "x") {
-          if (this.vx > 0) {
-            this.x = s.x - this.w;
-          } else if (this.vx < 0) {
-            this.x = s.x + s.w;
-          }
-          this.vx = 0;
-        } else {
-          if (this.vy > 0) {
-            this.y = s.y - this.h;
-            this.grounded = true;
-          } else if (this.vy < 0) {
-            this.y = s.y + s.h;
-          }
-          this.vy = 0;
-        }
-      }
     }
   }
 }

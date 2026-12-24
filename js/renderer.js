@@ -361,15 +361,24 @@ class Renderer {
     });
 
     if (this.config.DEBUG.SHOW_FPS) {
-      this.drawDebugHud(state);
+      this.drawDebugHud(state, player);
     }
   }
 
   /**
    * Draws lightweight debug telemetry in the top-left corner.
    */
-  drawDebugHud(state) {
+  drawDebugHud(state, player) {
     const { ctx, config } = this;
+    let contact = "AIR";
+    if (player) {
+      if (player.onGround) contact = "GROUND";
+      else if (player.onPlatform) contact = "PLATFORM";
+      else if (player.onWallLeft || player.onWallRight) contact = "WALL";
+      else if (player.vy > 0) contact = "FALLING";
+      else contact = "JUMPING";
+    }
+
     ctx.save();
     ctx.fillStyle = config.COLORS.TEXT_MUTED;
     ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -377,8 +386,9 @@ class Renderer {
     ctx.textBaseline = "top";
     ctx.fillText(`FPS: ${state.fps}`, 14, 12);
     ctx.fillText(`STATE: ${state.mode.toUpperCase()}`, 14, 28);
-    ctx.fillText(`PHASE: 3 — PLAYER`, 14, 44);
-    ctx.fillText(`MOVE: A/D or ←/→  |  JUMP: W / ↑ / SPACE`, 14, 60);
+    ctx.fillText(`PHASE: 4 — COLLISION`, 14, 44);
+    ctx.fillText(`CONTACT: ${contact}`, 14, 60);
+    ctx.fillText(`MOVE: A/D or ←/→  |  JUMP: W / ↑ / SPACE`, 14, 76);
     ctx.restore();
   }
 }

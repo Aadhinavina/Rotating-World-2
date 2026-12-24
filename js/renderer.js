@@ -224,6 +224,34 @@ class Renderer {
       this.drawSpikeStrip(obs);
     }
 
+    // Moving hazard blocks and their patrol tracks
+    for (const m of level.movingObstacles) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(245, 101, 101, 0.25)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.moveTo(m.startX, m.startY);
+      ctx.lineTo(m.endX, m.endY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = config.COLORS.OBSTACLE;
+      ctx.strokeStyle = config.COLORS.OBSTACLE_DARK;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(m.x, m.y, m.w, m.h, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner hazard diamond
+      ctx.fillStyle = "#fff5f5";
+      ctx.beginPath();
+      ctx.arc(m.x + m.w / 2, m.y + m.h / 2, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Outer boundary walls
     for (const wall of level.walls) {
       ctx.fillStyle = config.COLORS.WALL;
@@ -393,7 +421,7 @@ class Renderer {
     ctx.textBaseline = "top";
     ctx.fillText(`FPS: ${state.fps}`, 14, 12);
     ctx.fillText(`STATE: ${state.mode.toUpperCase()}`, 14, 28);
-    ctx.fillText(`PHASE: 8 — ROTATED COLLISION`, 14, 44);
+    ctx.fillText(`PHASE: 9 — CHALLENGES`, 14, 44);
     ctx.fillText(`CONTACT: ${contact}  |  ANGLE: ${angleDeg}°`, 14, 60);
     ctx.fillText(`MOVE: A/D or ←/→  |  JUMP: W/↑/SPACE  |  ROTATE: Q/Z (↺) E/C (↻)`, 14, 76);
     ctx.restore();

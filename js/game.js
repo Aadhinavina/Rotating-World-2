@@ -129,11 +129,14 @@ class Game {
       this.state.worldAngle += angleDiff * ease;
     }
 
+    // Advance moving obstacles in the level
+    this.level.update(dt);
+
     // Update player physics & collisions relative to current gravity orientation
     this.player.update(dt, this.input, this.level.getSolids(), this.state.targetAngle);
 
-    // Check obstacle (spike) collisions and respawn cleanly on hit
-    const hitObstacle = CollisionSystem.checkObstacles(this.player, this.level.obstacles);
+    // Check static and moving hazard collisions and respawn cleanly on hit
+    const hitObstacle = CollisionSystem.checkObstacles(this.player, this.level.getHazards());
     if (hitObstacle) {
       this._respawnPlayer();
     }

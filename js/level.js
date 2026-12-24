@@ -1,13 +1,87 @@
 /**
- * Defines Level 1 ("First Turn") — a guided starter level with simple
- * rotation-based puzzles, mixed platform orientations, and a clear goal area.
+ * Defines all playable levels for Rotating World 2.
+ * Each level is authored in world space centered at (0, 0) so the entire
+ * 360x360 inner arena can rotate cleanly inside the 960x540 viewport.
  */
-class Level {
-  constructor() {
-    this.number = 1;
-    this.name = "First Turn";
+const LEVEL_DATA = [
+  // Level 1: Guided starter level with introductory rotation puzzles
+  {
+    number: 1,
+    name: "First Turn",
+    platforms: [
+      { id: "l1-step-1", x: -180, y: 98, w: 112, h: 16 },
+      { id: "l1-pillar-1", x: -16, y: 8, w: 16, h: 108 },
+      { id: "l1-step-2", x: -16, y: 8, w: 118, h: 16 },
+      { id: "l1-wall-ledge", x: -96, y: -96, w: 16, h: 84 },
+      { id: "l1-goal", x: 52, y: -88, w: 128, h: 16 },
+    ],
+    obstacles: [
+      { id: "l1-obs-1", x: 24, y: 166, w: 88, h: 14, direction: "up" },
+      { id: "l1-obs-2", x: 166, y: 20, w: 14, h: 52, direction: "left" },
+    ],
+    movingObstacles: [],
+    hints: [
+      { x: -116, y: 126, text: "A/D · MOVE" },
+      { x: -116, y: 142, text: "SPACE · JUMP" },
+      { x: 42, y: -22, text: "E (↻) / Q (↺) · ROTATE" },
+      { x: -64, y: -112, text: "TRY 90°" },
+      { x: 116, y: -158, text: "GOAL" },
+    ],
+    spawn: { x: -132, y: 160 },
+    goal: { x: 116, y: -116, radius: 18 },
+  },
 
-    this.halfSize = 180; // 360x360 inner playable area
+  // Level 2: Increased complexity with rotating maze, ceiling/wall hazards & moving block
+  {
+    number: 2,
+    name: "Crossroads",
+    platforms: [
+      { id: "l2-start-ledge", x: -180, y: 108, w: 88, h: 16 },
+      { id: "l2-lower-right", x: 56, y: 108, w: 124, h: 16 },
+      { id: "l2-right-pillar", x: 64, y: -16, w: 16, h: 108 },
+      { id: "l2-center-bar", x: -56, y: -16, w: 120, h: 16 },
+      { id: "l2-left-pillar", x: -96, y: -104, w: 16, h: 88 },
+      { id: "l2-top-shelf", x: 32, y: -112, w: 96, h: 16 },
+      { id: "l2-goal-ledge", x: -180, y: -104, w: 84, h: 16 },
+    ],
+    obstacles: [
+      { id: "l2-obs-floor", x: -48, y: 166, w: 96, h: 14, direction: "up" },
+      { id: "l2-obs-right", x: 166, y: -76, w: 14, h: 68, direction: "left" },
+      { id: "l2-obs-ceil", x: -32, y: -180, w: 68, h: 12, direction: "down" },
+      { id: "l2-obs-left", x: -180, y: -24, w: 12, h: 56, direction: "right" },
+    ],
+    movingObstacles: [
+      {
+        id: "l2-mover-1",
+        x: 0,
+        y: 44,
+        w: 22,
+        h: 22,
+        startX: -120,
+        endX: 44,
+        startY: 46,
+        endY: 46,
+        speed: 1.25,
+        phase: 0,
+      },
+    ],
+    hints: [
+      { x: -136, y: -158, text: "GOAL" },
+      { x: 10, y: -38, text: "WATCH THE HAZARDS" },
+    ],
+    spawn: { x: -136, y: 160 },
+    goal: { x: -136, y: -132, radius: 18 },
+  },
+];
+
+class Level {
+  constructor(index = 0) {
+    this.index = Math.max(0, Math.min(index, LEVEL_DATA.length - 1));
+    const data = LEVEL_DATA[this.index];
+
+    this.number = data.number;
+    this.name = data.name;
+    this.halfSize = 180;
     this.wallThickness = 18;
 
     const h = this.halfSize;
@@ -30,54 +104,31 @@ class Level {
       kind: "ground",
     };
 
-    // Mixed horizontal & vertical platforms encouraging 90° and 180° rotations
-    this.platforms = [
-      // Starter horizontal ledge
-      { id: "plat-step-1", x: -h, y: 98, w: 112, h: 16 },
-      // Vertical divider pillar (becomes a horizontal bridge when rotated 90°)
-      { id: "plat-pillar-1", x: -16, y: 8, w: 16, h: 108 },
-      // Mid-level horizontal bridge
-      { id: "plat-step-2", x: -16, y: 8, w: 118, h: 16 },
-      // Vertical wall ledge on the left (becomes a landing pad on +90° rotation)
-      { id: "plat-wall-ledge", x: -96, y: -96, w: 16, h: 84 },
-      // Upper-right goal platform
-      { id: "plat-goal", x: 52, y: -88, w: 128, h: 16 },
-    ];
-
-    // Introductory spike obstacles rewarding smart rotation choices
-    this.obstacles = [
-      // Floor spikes under the right side of the puzzle
-      { id: "obs-intro-1", x: 24, y: h - 14, w: 88, h: 14, direction: "up" },
-      // Guard spikes on the inner right wall below the goal
-      { id: "obs-intro-2", x: h - 14, y: 20, w: 14, h: 52, direction: "left" },
-    ];
-
-    // No moving hazards yet in Level 1
-    this.movingObstacles = [];
-
-    // Diegetic in-world tutorial hints
-    this.hints = [
-      { x: -116, y: h - 54, text: "A/D · MOVE" },
-      { x: -116, y: h - 38, text: "SPACE · JUMP" },
-      { x: 42, y: -22, text: "E (↻) / Q (↺) · ROTATE" },
-      { x: -64, y: -112, text: "TRY 90°" },
-      { x: 116, y: -158, text: "GOAL" },
-    ];
-
-    // Initial player spawn position (bottom-left safe zone)
-    this.spawn = { x: -132, y: h - 20 };
-
-    // Goal portal position (upper-right platform)
-    this.goal = { x: 116, y: -116, radius: 18 };
+    // Deep-copy level elements so resets are always clean
+    this.platforms = data.platforms.map((p) => ({ ...p }));
+    this.obstacles = data.obstacles.map((o) => ({ ...o }));
+    this.movingObstacles = data.movingObstacles.map((m) => ({ ...m }));
+    this.hints = data.hints.map((hint) => ({ ...hint }));
+    this.spawn = { ...data.spawn };
+    this.goal = { ...data.goal };
 
     this._elapsed = 0;
   }
 
+  static get count() {
+    return LEVEL_DATA.length;
+  }
+
   /**
-   * Advances any animated level elements (ready for future levels).
+   * Advances moving obstacles smoothly along their patrol paths.
    */
   update(dt) {
     this._elapsed += dt;
+    for (const m of this.movingObstacles) {
+      const t = (Math.sin(this._elapsed * m.speed + m.phase) + 1) / 2;
+      m.x = m.startX + (m.endX - m.startX) * t - m.w / 2;
+      m.y = m.startY + (m.endY - m.startY) * t - m.h / 2;
+    }
   }
 
   /**

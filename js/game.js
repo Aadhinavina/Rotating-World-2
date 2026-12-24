@@ -6,11 +6,14 @@ class Game {
     this.config = config;
     this.renderer = new Renderer(canvas, config);
     this.input = new InputHandler();
-    this.level = new Level();
+    this.levelIndex = 0;
+    this.level = new Level(this.levelIndex);
     this.player = new Player(this.level.spawn, config);
 
     this.state = {
-      mode: "playing", // 'playing' | 'dead' | 'won'
+      mode: "playing", // 'playing' | 'dead' | 'won' | 'all_won'
+      levelNumber: this.level.number,
+      levelName: this.level.name,
       worldAngle: 0,
       targetAngle: 0,
       isRotating: false,
@@ -100,9 +103,15 @@ class Game {
   update(dt) {
     this.state.elapsedTime += dt;
 
-    // Allow manual restart anytime with R / Enter
+    // Allow manual restart or advancing to next level with R / Enter
     if (this.input.consumeRestart()) {
-      this._respawnPlayer(this.state.mode === "won");
+      if (this.state.mode === "won" && this.levelIndex + 1 < Level.count) {
+        this._loadLevel(this.levelIndex + 1, false);
+      } else if (this.state.mode === "all_won") {
+        this._loadLevel(0, true);
+      } else {
+        this._respawnPlayer(false);
+      }
       return;
     }
 
@@ -173,7 +182,11 @@ class Game {
     const py = this.player.y + this.player.h / 2;
     const distToGoal = Math.hypot(px - this.level.goal.x, py - this.level.goal.y);
     if (distToGoal <= this.level.goal.radius + 10) {
-      this.state.mode = "won";
+      if (this.levelIndex + 1 < Level.count) {
+        this.state.mode = "won";
+      } else {
+        this.state.mode = "all_won";
+      }
       return;
     }
 
@@ -181,6 +194,17 @@ class Game {
     const pivotEase = 1 - Math.exp(-8 * dt);
     this.state.pivot.x += (px - this.state.pivot.x) * pivotEase;
     this.state.pivot.y += (py - this.state.pivot.y) * pivotEase;
+  }
+
+  /**
+   * Loads a level by index and resets player & world orientation.
+   */
+  _loadLevel(index, resetStats = false) {
+    this.levelIndex = index;
+    this.level = new Level(index);
+    this.state.levelNumber = this.level.number;
+    this.state.levelName = this.level.name;
+    this._respawnPlayer(resetStats);
   }
 
   /**

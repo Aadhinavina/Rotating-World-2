@@ -396,6 +396,37 @@ class Renderer {
     if (this.config.DEBUG.SHOW_FPS) {
       this.drawDebugHud(state, player);
     }
+
+    if (state.mode === "dead") {
+      this.drawOverlay("HAZARD HIT", "Recovering...", "rgba(155, 44, 44, 0.42)");
+    } else if (state.mode === "won") {
+      this.drawOverlay(
+        "LEVEL COMPLETE!",
+        `Time: ${state.runTime.toFixed(1)}s  |  Deaths: ${state.deaths}  |  Rotations: ${state.rotations}  —  Press R / Enter to play again`,
+        "rgba(15, 23, 42, 0.72)"
+      );
+    }
+  }
+
+  /**
+   * Draws a centered status overlay banner for death recovery or victory.
+   */
+  drawOverlay(title, subtitle, bgColor) {
+    const { ctx, logicalWidth, logicalHeight, config } = this;
+    ctx.save();
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, logicalWidth, logicalHeight);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = config.COLORS.TEXT_PRIMARY;
+    ctx.font = "700 32px system-ui, -apple-system, sans-serif";
+    ctx.fillText(title, logicalWidth / 2, logicalHeight / 2 - 14);
+
+    ctx.fillStyle = config.COLORS.TEXT_PRIMARY;
+    ctx.font = "400 15px system-ui, -apple-system, sans-serif";
+    ctx.fillText(subtitle, logicalWidth / 2, logicalHeight / 2 + 22);
+    ctx.restore();
   }
 
   /**
@@ -419,11 +450,11 @@ class Renderer {
     ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText(`FPS: ${state.fps}`, 14, 12);
-    ctx.fillText(`STATE: ${state.mode.toUpperCase()}`, 14, 28);
-    ctx.fillText(`PHASE: 9 — CHALLENGES`, 14, 44);
+    ctx.fillText(`FPS: ${state.fps}  |  TIME: ${state.runTime.toFixed(1)}s`, 14, 12);
+    ctx.fillText(`STATE: ${state.mode.toUpperCase()}  |  DEATHS: ${state.deaths}  |  ROT: ${state.rotations}`, 14, 28);
+    ctx.fillText(`PHASE: 10 — CORE LOOP`, 14, 44);
     ctx.fillText(`CONTACT: ${contact}  |  ANGLE: ${angleDeg}°`, 14, 60);
-    ctx.fillText(`MOVE: A/D or ←/→  |  JUMP: W/↑/SPACE  |  ROTATE: Q/Z (↺) E/C (↻)`, 14, 76);
+    ctx.fillText(`MOVE: A/D or ←/→  |  JUMP: W/↑/SPACE  |  ROTATE: Q/Z (↺) E/C (↻)  |  R: RESET`, 14, 76);
     ctx.restore();
   }
 }

@@ -10,11 +10,15 @@ class Game {
     this.player = new Player(this.level.spawn, config);
 
     this.state = {
-      mode: "playing", // 'ready' | 'playing' | 'paused'
+      mode: "playing", // 'playing' | 'dead' | 'won'
       worldAngle: 0,
       targetAngle: 0,
       isRotating: false,
       rotateCooldown: 0,
+      deathTimer: 0,
+      deaths: 0,
+      rotations: 0,
+      runTime: 0,
       pivot: {
         x: this.player.x + this.player.w / 2,
         y: this.player.y + this.player.h / 2,
@@ -95,7 +99,25 @@ class Game {
    */
   update(dt) {
     this.state.elapsedTime += dt;
+
+    // Allow manual restart anytime with R / Enter
+    if (this.input.consumeRestart()) {
+      this._respawnPlayer(this.state.mode === "won");
+      return;
+    }
+
+    // Handle brief death recovery before respawning automatically
+    if (this.state.mode === "dead") {
+      this.state.deathTimer -= dt;
+      if (this.state.deathTimer <= 0) {
+        this._respawnPlayer(false);
+      }
+      return;
+    }
+
     if (this.state.mode !== "playing") return;
+
+    this.state.runTime += dt;
 
     // Tick rotation cooldown
     this.state.rotateCooldown = Math.max(0, this.state.rotateCooldown - dt);
@@ -107,10 +129,12 @@ class Game {
       if (rotLeft && !rotRight) {
         this.state.targetAngle -= Math.PI / 2;
         this.state.isRotating = true;
+        this.state.rotations += 1;
         this.input.clearRotationBuffer();
       } else if (rotRight && !rotLeft) {
         this.state.targetAngle += Math.PI / 2;
         this.state.isRotating = true;
+        this.state.rotations += 1;
         this.input.clearRotationBuffer();
       }
     }
@@ -135,29 +159,46 @@ class Game {
     // Update player physics & collisions relative to current gravity orientation
     this.player.update(dt, this.input, this.level.getSolids(), this.state.targetAngle);
 
-    // Check static and moving hazard collisions and respawn cleanly on hit
+    // Check static and moving hazard collisions
     const hitObstacle = CollisionSystem.checkObstacles(this.player, this.level.getHazards());
     if (hitObstacle) {
-      this._respawnPlayer();
+      this.state.mode = "dead";
+      this.state.deathTimer = 0.65;
+      this.state.deaths += 1;
+      return;
+    }
+
+    // Check goal portal completion
+    const px = this.player.x + this.player.w / 2;
+    const py = this.player.y + this.player.h / 2;
+    const distToGoal = Math.hypot(px - this.level.goal.x, py - this.level.goal.y);
+    if (distToGoal <= this.level.goal.radius + 10) {
+      this.state.mode = "won";
+      return;
     }
 
     // Keep the rotation pivot smoothly centered near the player
-    const targetPivotX = this.player.x + this.player.w / 2;
-    const targetPivotY = this.player.y + this.player.h / 2;
     const pivotEase = 1 - Math.exp(-8 * dt);
-    this.state.pivot.x += (targetPivotX - this.state.pivot.x) * pivotEase;
-    this.state.pivot.y += (targetPivotY - this.state.pivot.y) * pivotEase;
+    this.state.pivot.x += (px - this.state.pivot.x) * pivotEase;
+    this.state.pivot.y += (py - this.state.pivot.y) * pivotEase;
   }
 
   /**
    * Resets player and world orientation cleanly back to spawn.
    */
-  _respawnPlayer() {
+  _respawnPlayer(resetStats = false) {
     this.player.reset(this.level.spawn);
+    this.state.mode = "playing";
     this.state.worldAngle = 0;
     this.state.targetAngle = 0;
     this.state.isRotating = false;
     this.state.rotateCooldown = 0.1;
+    this.state.deathTimer = 0;
+    if (resetStats) {
+      this.state.deaths = 0;
+      this.state.rotations = 0;
+      this.state.runTime = 0;
+    }
     this.state.pivot.x = this.player.x + this.player.w / 2;
     this.state.pivot.y = this.player.y + this.player.h / 2;
     this.input.clearRotationBuffer();

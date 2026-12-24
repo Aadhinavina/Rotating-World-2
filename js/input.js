@@ -7,6 +7,7 @@ class InputHandler {
     this.jumpBuffered = false;
     this.rotateLeftBuffered = false;
     this.rotateRightBuffered = false;
+    this.restartBuffered = false;
 
     this._onKeyDown = (e) => {
       const code = e.code;
@@ -34,6 +35,9 @@ class InputHandler {
       }
       if ((code === "KeyE" || code === "KeyC") && !this.keys.has(code)) {
         this.rotateRightBuffered = true;
+      }
+      if ((code === "KeyR" || code === "Enter") && !this.keys.has(code)) {
+        this.restartBuffered = true;
       }
       this.keys.add(code);
     };
@@ -84,6 +88,14 @@ class InputHandler {
   consumeRotateRight() {
     if (this.rotateRightBuffered) {
       this.rotateRightBuffered = false;
+      return true;
+    }
+    return false;
+  }
+
+  consumeRestart() {
+    if (this.restartBuffered) {
+      this.restartBuffered = false;
       return true;
     }
     return false;

@@ -14,6 +14,37 @@ window.addEventListener("DOMContentLoaded", () => {
     game.handleResize();
   });
 
+  // Wire up navigation & restart buttons
+  const btnRestart = document.getElementById("btn-restart");
+  const btnLevel1 = document.getElementById("btn-level-1");
+  const btnLevel2 = document.getElementById("btn-level-2");
+  const btnNext = document.getElementById("btn-next");
+
+  if (btnRestart) {
+    btnRestart.addEventListener("click", () => {
+      game.restartCurrentLevel();
+      btnRestart.blur();
+    });
+  }
+  if (btnLevel1) {
+    btnLevel1.addEventListener("click", () => {
+      game.selectLevel(0);
+      btnLevel1.blur();
+    });
+  }
+  if (btnLevel2) {
+    btnLevel2.addEventListener("click", () => {
+      game.selectLevel(1);
+      btnLevel2.blur();
+    });
+  }
+  if (btnNext) {
+    btnNext.addEventListener("click", () => {
+      game.nextLevel();
+      btnNext.blur();
+    });
+  }
+
   // Expose instance for quick inspection during development
   window.rotatingWorldGame = game;
 

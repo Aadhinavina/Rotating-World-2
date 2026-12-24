@@ -221,6 +221,24 @@ class Game {
   }
 
   /**
+   * Public navigation methods for UI controls.
+   */
+  restartCurrentLevel() {
+    this._loadLevel(this.levelIndex, true);
+  }
+
+  selectLevel(index) {
+    if (index >= 0 && index < Level.count) {
+      this._loadLevel(index, true);
+    }
+  }
+
+  nextLevel() {
+    const nextIdx = (this.levelIndex + 1) % Level.count;
+    this._loadLevel(nextIdx, nextIdx === 0);
+  }
+
+  /**
    * Loads a level by index and resets player & world orientation.
    */
   _loadLevel(index, resetStats = false) {

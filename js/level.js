@@ -1,6 +1,6 @@
 /**
- * Defines Level 1 ("First Turn") — a guided starter level that introduces
- * movement, jumping, and 90-degree world rotation with simple obstacles.
+ * Defines Level 1 ("First Turn") — a guided starter level with simple
+ * rotation-based puzzles, mixed platform orientations, and a clear goal area.
  */
 class Level {
   constructor() {
@@ -30,29 +30,37 @@ class Level {
       kind: "ground",
     };
 
-    // Simple, generous platforms guiding the player upward toward the goal
+    // Mixed horizontal & vertical platforms encouraging 90° and 180° rotations
     this.platforms = [
-      // Wide starter ledge
-      { id: "plat-step-1", x: -h, y: 98, w: 128, h: 16 },
-      // Mid-level bridge
-      { id: "plat-step-2", x: -36, y: 20, w: 132, h: 16 },
-      // High goal platform (easily reached by rotating +90° or jumping across)
+      // Starter horizontal ledge
+      { id: "plat-step-1", x: -h, y: 98, w: 112, h: 16 },
+      // Vertical divider pillar (becomes a horizontal bridge when rotated 90°)
+      { id: "plat-pillar-1", x: -16, y: 8, w: 16, h: 108 },
+      // Mid-level horizontal bridge
+      { id: "plat-step-2", x: -16, y: 8, w: 118, h: 16 },
+      // Vertical wall ledge on the left (becomes a landing pad on +90° rotation)
+      { id: "plat-wall-ledge", x: -96, y: -96, w: 16, h: 84 },
+      // Upper-right goal platform
       { id: "plat-goal", x: 52, y: -88, w: 128, h: 16 },
     ];
 
-    // Simple introductory spike obstacle teaching players to look before jumping
+    // Introductory spike obstacles rewarding smart rotation choices
     this.obstacles = [
-      { id: "obs-intro-1", x: 34, y: h - 14, w: 72, h: 14, direction: "up" },
+      // Floor spikes under the right side of the puzzle
+      { id: "obs-intro-1", x: 24, y: h - 14, w: 88, h: 14, direction: "up" },
+      // Guard spikes on the inner right wall below the goal
+      { id: "obs-intro-2", x: h - 14, y: 20, w: 14, h: 52, direction: "left" },
     ];
 
-    // No moving hazards in the guided starter level
+    // No moving hazards yet in Level 1
     this.movingObstacles = [];
 
     // Diegetic in-world tutorial hints
     this.hints = [
-      { x: -108, y: h - 56, text: "A / D · MOVE" },
-      { x: -108, y: h - 40, text: "SPACE · JUMP" },
-      { x: 30, y: -14, text: "E (↻) / Q (↺) · ROTATE" },
+      { x: -116, y: h - 54, text: "A/D · MOVE" },
+      { x: -116, y: h - 38, text: "SPACE · JUMP" },
+      { x: 42, y: -22, text: "E (↻) / Q (↺) · ROTATE" },
+      { x: -64, y: -112, text: "TRY 90°" },
       { x: 116, y: -158, text: "GOAL" },
     ];
 

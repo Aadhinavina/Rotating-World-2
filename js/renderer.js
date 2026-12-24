@@ -212,7 +212,7 @@ class Renderer {
     ctx.fill();
     ctx.restore();
 
-    // Internal platforms
+    // Internal platforms (horizontal and vertical orientations)
     for (const plat of level.platforms) {
       // Subtle drop shadow
       ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
@@ -222,9 +222,13 @@ class Renderer {
       ctx.fillStyle = config.COLORS.PLATFORM;
       ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
 
-      // Top surface highlight
+      // Orientation-aware highlight strip
       ctx.fillStyle = config.COLORS.PLATFORM_TOP;
-      ctx.fillRect(plat.x, plat.y, plat.w, 3);
+      if (plat.h > plat.w) {
+        ctx.fillRect(plat.x, plat.y, 3, plat.h);
+      } else {
+        ctx.fillRect(plat.x, plat.y, plat.w, 3);
+      }
 
       // Crisp border
       ctx.strokeStyle = config.COLORS.WALL_BORDER;
@@ -465,7 +469,7 @@ class Renderer {
     ctx.textBaseline = "top";
     ctx.fillText(`FPS: ${state.fps}  |  TIME: ${state.runTime.toFixed(1)}s`, 14, 12);
     ctx.fillText(`STATE: ${state.mode.toUpperCase()}  |  DEATHS: ${state.deaths}  |  ROT: ${state.rotations}`, 14, 28);
-    ctx.fillText(`PHASE: 11 — LEVEL 1 (FIRST TURN)`, 14, 44);
+    ctx.fillText(`PHASE: 12 — LEVEL 1 PUZZLES`, 14, 44);
     ctx.fillText(`CONTACT: ${contact}  |  ANGLE: ${angleDeg}°`, 14, 60);
     ctx.fillText(`MOVE: A/D or ←/→  |  JUMP: W/↑/SPACE  |  ROTATE: Q/Z (↺) E/C (↻)  |  R: RESET`, 14, 76);
     ctx.restore();

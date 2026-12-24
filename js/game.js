@@ -12,6 +12,12 @@ class Game {
     this.state = {
       mode: "playing", // 'ready' | 'playing' | 'paused'
       worldAngle: 0,
+      targetAngle: 0,
+      isRotating: false,
+      pivot: {
+        x: this.player.x + this.player.w / 2,
+        y: this.player.y + this.player.h / 2,
+      },
       elapsedTime: 0,
       fps: 0,
     };
@@ -88,9 +94,40 @@ class Game {
    */
   update(dt) {
     this.state.elapsedTime += dt;
-    if (this.state.mode === "playing") {
-      this.player.update(dt, this.input, this.level.getSolids());
+    if (this.state.mode !== "playing") return;
+
+    // Handle 90-degree world rotation input (Q / E)
+    const rotLeft = this.input.consumeRotateLeft();
+    const rotRight = this.input.consumeRotateRight();
+    if (!this.state.isRotating) {
+      if (rotLeft) {
+        this.state.targetAngle -= Math.PI / 2;
+        this.state.isRotating = true;
+      } else if (rotRight) {
+        this.state.targetAngle += Math.PI / 2;
+        this.state.isRotating = true;
+      }
     }
+
+    // Smoothly interpolate visual world angle toward targetAngle
+    const angleDiff = this.state.targetAngle - this.state.worldAngle;
+    if (Math.abs(angleDiff) < 0.002) {
+      this.state.worldAngle = this.state.targetAngle;
+      this.state.isRotating = false;
+    } else {
+      const ease = 1 - Math.exp(-10 * dt);
+      this.state.worldAngle += angleDiff * ease;
+    }
+
+    // Update player physics & collisions
+    this.player.update(dt, this.input, this.level.getSolids());
+
+    // Keep the rotation pivot smoothly centered near the player
+    const targetPivotX = this.player.x + this.player.w / 2;
+    const targetPivotY = this.player.y + this.player.h / 2;
+    const pivotEase = 1 - Math.exp(-8 * dt);
+    this.state.pivot.x += (targetPivotX - this.state.pivot.x) * pivotEase;
+    this.state.pivot.y += (targetPivotY - this.state.pivot.y) * pivotEase;
   }
 
   /**

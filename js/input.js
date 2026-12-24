@@ -5,6 +5,8 @@ class InputHandler {
   constructor() {
     this.keys = new Set();
     this.jumpBuffered = false;
+    this.rotateLeftBuffered = false;
+    this.rotateRightBuffered = false;
 
     this._onKeyDown = (e) => {
       const code = e.code;
@@ -21,6 +23,12 @@ class InputHandler {
       if ((code === "Space" || code === "ArrowUp" || code === "KeyW") && !this.keys.has(code)) {
         this.jumpBuffered = true;
       }
+      if (code === "KeyQ" && !this.keys.has(code)) {
+        this.rotateLeftBuffered = true;
+      }
+      if (code === "KeyE" && !this.keys.has(code)) {
+        this.rotateRightBuffered = true;
+      }
       this.keys.add(code);
     };
 
@@ -31,6 +39,8 @@ class InputHandler {
     this._onBlur = () => {
       this.keys.clear();
       this.jumpBuffered = false;
+      this.rotateLeftBuffered = false;
+      this.rotateRightBuffered = false;
     };
 
     window.addEventListener("keydown", this._onKeyDown);
@@ -52,6 +62,22 @@ class InputHandler {
   consumeJump() {
     if (this.jumpBuffered) {
       this.jumpBuffered = false;
+      return true;
+    }
+    return false;
+  }
+
+  consumeRotateLeft() {
+    if (this.rotateLeftBuffered) {
+      this.rotateLeftBuffered = false;
+      return true;
+    }
+    return false;
+  }
+
+  consumeRotateRight() {
+    if (this.rotateRightBuffered) {
+      this.rotateRightBuffered = false;
       return true;
     }
     return false;

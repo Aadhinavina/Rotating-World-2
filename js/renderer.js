@@ -138,13 +138,16 @@ class Renderer {
   }
 
   /**
-   * Executes a draw callback inside a centered, rotated world transform.
+   * Executes a draw callback inside a rotated world transform centered on pivot.
    */
-  withWorldTransform(angleRad, drawCallback) {
+  withWorldTransform(angleRad, pivot, drawCallback) {
     const { ctx, logicalWidth, logicalHeight } = this;
     ctx.save();
     ctx.translate(logicalWidth / 2, logicalHeight / 2);
     ctx.rotate(angleRad);
+    if (pivot) {
+      ctx.translate(-pivot.x, -pivot.y);
+    }
     drawCallback(ctx);
     ctx.restore();
   }
@@ -353,7 +356,7 @@ class Renderer {
   renderFrame(state, level, player) {
     this.drawBackground(state.elapsedTime);
 
-    this.withWorldTransform(state.worldAngle, () => {
+    this.withWorldTransform(state.worldAngle, state.pivot, () => {
       this.drawLevel(level, state.elapsedTime);
       if (player) {
         this.drawPlayer(player);
@@ -379,6 +382,8 @@ class Renderer {
       else contact = "JUMPING";
     }
 
+    const angleDeg = Math.round(((state.worldAngle * 180) / Math.PI) % 360);
+
     ctx.save();
     ctx.fillStyle = config.COLORS.TEXT_MUTED;
     ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -386,9 +391,9 @@ class Renderer {
     ctx.textBaseline = "top";
     ctx.fillText(`FPS: ${state.fps}`, 14, 12);
     ctx.fillText(`STATE: ${state.mode.toUpperCase()}`, 14, 28);
-    ctx.fillText(`PHASE: 4 — COLLISION`, 14, 44);
-    ctx.fillText(`CONTACT: ${contact}`, 14, 60);
-    ctx.fillText(`MOVE: A/D or ←/→  |  JUMP: W / ↑ / SPACE`, 14, 76);
+    ctx.fillText(`PHASE: 5 — ROTATION`, 14, 44);
+    ctx.fillText(`CONTACT: ${contact}  |  ANGLE: ${angleDeg}°`, 14, 60);
+    ctx.fillText(`MOVE: A/D or ←/→  |  JUMP: W/↑/SPACE  |  ROTATE: Q / E`, 14, 76);
     ctx.restore();
   }
 }

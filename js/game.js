@@ -14,6 +14,7 @@ class Game {
       worldAngle: 0,
       targetAngle: 0,
       isRotating: false,
+      rotateCooldown: 0,
       pivot: {
         x: this.player.x + this.player.w / 2,
         y: this.player.y + this.player.h / 2,
@@ -96,26 +97,33 @@ class Game {
     this.state.elapsedTime += dt;
     if (this.state.mode !== "playing") return;
 
-    // Handle 90-degree world rotation input (Q / E)
+    // Tick rotation cooldown
+    this.state.rotateCooldown = Math.max(0, this.state.rotateCooldown - dt);
+
+    // Handle 90-degree world rotation input (Q/Z anticlockwise, E/C clockwise)
     const rotLeft = this.input.consumeRotateLeft();
     const rotRight = this.input.consumeRotateRight();
-    if (!this.state.isRotating) {
-      if (rotLeft) {
+    if (!this.state.isRotating && this.state.rotateCooldown === 0) {
+      if (rotLeft && !rotRight) {
         this.state.targetAngle -= Math.PI / 2;
         this.state.isRotating = true;
-      } else if (rotRight) {
+        this.input.clearRotationBuffer();
+      } else if (rotRight && !rotLeft) {
         this.state.targetAngle += Math.PI / 2;
         this.state.isRotating = true;
+        this.input.clearRotationBuffer();
       }
     }
 
     // Smoothly interpolate visual world angle toward targetAngle
     const angleDiff = this.state.targetAngle - this.state.worldAngle;
-    if (Math.abs(angleDiff) < 0.002) {
+    if (this.state.isRotating && Math.abs(angleDiff) < 0.002) {
       this.state.worldAngle = this.state.targetAngle;
       this.state.isRotating = false;
-    } else {
-      const ease = 1 - Math.exp(-10 * dt);
+      this.state.rotateCooldown = 0.06; // Brief anti-bounce cooldown
+      this.input.clearRotationBuffer();
+    } else if (Math.abs(angleDiff) >= 0.002) {
+      const ease = 1 - Math.exp(-13 * dt);
       this.state.worldAngle += angleDiff * ease;
     }
 

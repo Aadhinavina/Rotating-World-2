@@ -20,13 +20,19 @@ class InputHandler {
         e.preventDefault();
       }
 
+      // Ignore OS key-repeat events for discrete actions
+      if (e.repeat) {
+        this.keys.add(code);
+        return;
+      }
+
       if ((code === "Space" || code === "ArrowUp" || code === "KeyW") && !this.keys.has(code)) {
         this.jumpBuffered = true;
       }
-      if (code === "KeyQ" && !this.keys.has(code)) {
+      if ((code === "KeyQ" || code === "KeyZ") && !this.keys.has(code)) {
         this.rotateLeftBuffered = true;
       }
-      if (code === "KeyE" && !this.keys.has(code)) {
+      if ((code === "KeyE" || code === "KeyC") && !this.keys.has(code)) {
         this.rotateRightBuffered = true;
       }
       this.keys.add(code);
@@ -81,5 +87,10 @@ class InputHandler {
       return true;
     }
     return false;
+  }
+
+  clearRotationBuffer() {
+    this.rotateLeftBuffered = false;
+    this.rotateRightBuffered = false;
   }
 }

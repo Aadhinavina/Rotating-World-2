@@ -1,7 +1,7 @@
 /**
  * Dedicated AABB collision detection and resolution system.
- * Tracks solid contact types (ground, platform, walls, ceiling), prevents
- * tunneling via swept sub-steps, and reports landing/falling state.
+ * Supports all 4 cardinal gravity directions (0°, 90°, 180°, 270°),
+ * prevents tunneling via swept sub-steps, and tracks contact/landing state.
  */
 class CollisionSystem {
   /**
@@ -17,12 +17,12 @@ class CollisionSystem {
   }
 
   /**
-   * Moves the player by (vx * dt, vy * dt) using sub-steps to prevent tunneling,
-   * resolves all solid overlaps, and updates detailed contact & landing state.
+   * Moves the player by (vx * dt, vy * dt) using sub-steps, resolves solid
+   * overlaps, and updates grounded/ceiling/wall contact relative to gravDir.
    */
-  static resolvePlayer(player, dt, solids) {
+  static resolvePlayer(player, dt, solids, gravDir = { x: 0, y: 1 }) {
     const prevGrounded = player.grounded;
-    const prevVy = player.vy;
+    const prevGravVel = player.vx * gravDir.x + player.vy * gravDir.y;
 
     // Reset per-frame contact flags
     player.grounded = false;
@@ -36,7 +36,7 @@ class CollisionSystem {
     player.justStartedFalling = false;
     player.lastLandImpact = 0;
 
-    // Sub-step movement if displacement exceeds half the player's narrowest side
+    // Sub-step movement to prevent tunneling through thin platforms or walls
     const maxStep = Math.min(player.w, player.h) * 0.45;
     const totalDx = Math.abs(player.vx * dt);
     const totalDy = Math.abs(player.vy * dt);
@@ -44,64 +44,80 @@ class CollisionSystem {
     const stepDt = dt / steps;
 
     for (let i = 0; i < steps; i++) {
-      // Horizontal move & resolution
+      // X axis move & resolution
       player.x += player.vx * stepDt;
       for (const solid of solids) {
         if (!CollisionSystem.intersects(player, solid)) continue;
 
         if (player.vx > 0) {
           player.x = solid.x - player.w;
-          player.onWallRight = true;
+          if (gravDir.x === 1) {
+            CollisionSystem._markGrounded(player, solid);
+          } else if (gravDir.x === -1) {
+            player.hitCeiling = true;
+          } else {
+            player.onWallRight = true;
+          }
         } else if (player.vx < 0) {
           player.x = solid.x + solid.w;
-          player.onWallLeft = true;
+          if (gravDir.x === -1) {
+            CollisionSystem._markGrounded(player, solid);
+          } else if (gravDir.x === 1) {
+            player.hitCeiling = true;
+          } else {
+            player.onWallLeft = true;
+          }
         }
         player.vx = 0;
       }
 
-      // Vertical move & resolution
+      // Y axis move & resolution
       player.y += player.vy * stepDt;
       for (const solid of solids) {
         if (!CollisionSystem.intersects(player, solid)) continue;
 
         if (player.vy > 0) {
           player.y = solid.y - player.h;
-          player.grounded = true;
-          player.groundContact = solid;
-
-          if (solid.kind === "ground") {
-            player.onGround = true;
-          } else if (solid.kind === "wall") {
-            player.onGround = true;
+          if (gravDir.y === 1) {
+            CollisionSystem._markGrounded(player, solid);
+          } else if (gravDir.y === -1) {
+            player.hitCeiling = true;
           } else {
-            player.onPlatform = true;
+            player.onWallRight = true;
           }
         } else if (player.vy < 0) {
           player.y = solid.y + solid.h;
-          player.hitCeiling = true;
+          if (gravDir.y === -1) {
+            CollisionSystem._markGrounded(player, solid);
+          } else if (gravDir.y === 1) {
+            player.hitCeiling = true;
+          } else {
+            player.onWallLeft = true;
+          }
         }
         player.vy = 0;
       }
     }
 
+    const gravVel = player.vx * gravDir.x + player.vy * gravDir.y;
+
     // Track falling & landing transitions
     if (!prevGrounded && player.grounded) {
       player.justLanded = true;
-      player.lastLandImpact = Math.max(0, prevVy);
+      player.lastLandImpact = Math.max(0, prevGravVel);
       player.fallDistance = 0;
-    } else if (prevGrounded && !player.grounded && player.vy >= 0) {
+    } else if (prevGrounded && !player.grounded && gravVel >= 0) {
       player.justStartedFalling = true;
-      player.fallStartY = player.y;
     }
+  }
 
-    if (!player.grounded && player.vy > 0) {
-      if (player.fallStartY === null) {
-        player.fallStartY = player.y;
-      }
-      player.fallDistance = Math.max(0, player.y - player.fallStartY);
-    } else if (player.grounded) {
-      player.fallStartY = null;
-      player.fallDistance = 0;
+  static _markGrounded(player, solid) {
+    player.grounded = true;
+    player.groundContact = solid;
+    if (solid.kind === "ground" || solid.kind === "wall") {
+      player.onGround = true;
+    } else {
+      player.onPlatform = true;
     }
   }
 }

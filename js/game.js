@@ -127,8 +127,8 @@ class Game {
       this.state.worldAngle += angleDiff * ease;
     }
 
-    // Update player physics & collisions
-    this.player.update(dt, this.input, this.level.getSolids());
+    // Update player physics & collisions relative to current gravity orientation
+    this.player.update(dt, this.input, this.level.getSolids(), this.state.targetAngle);
 
     // Keep the rotation pivot smoothly centered near the player
     const targetPivotX = this.player.x + this.player.w / 2;

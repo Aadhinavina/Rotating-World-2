@@ -64,20 +64,34 @@ class Player {
     this._jumpBufferTimer = 0;
   }
 
-  update(dt, input, solids) {
-    // Horizontal movement
+  update(dt, input, solids, worldAngle = 0) {
+    // Compute cardinal screen-relative basis vectors in world space
+    const gravDir = {
+      x: Math.round(Math.sin(worldAngle)),
+      y: Math.round(Math.cos(worldAngle)),
+    };
+    const rightDir = {
+      x: Math.round(Math.cos(worldAngle)),
+      y: -Math.round(Math.sin(worldAngle)),
+    };
+
+    // Decompose world velocity into screen-local (lateral, vertical-along-gravity)
+    let lateralVel = this.vx * rightDir.x + this.vy * rightDir.y;
+    let gravVel = this.vx * gravDir.x + this.vy * gravDir.y;
+
+    // Horizontal movement relative to current screen orientation
     const moveDir = input.moveX;
     if (moveDir !== 0) {
       this.facing = moveDir;
       const accel = this.grounded ? this.cfg.ACCEL : this.cfg.AIR_ACCEL;
-      this.vx += moveDir * accel * dt;
-      this.vx = Math.max(-this.cfg.MAX_SPEED, Math.min(this.cfg.MAX_SPEED, this.vx));
+      lateralVel += moveDir * accel * dt;
+      lateralVel = Math.max(-this.cfg.MAX_SPEED, Math.min(this.cfg.MAX_SPEED, lateralVel));
     } else {
       const friction = this.grounded ? this.cfg.FRICTION : this.cfg.AIR_DRAG;
-      if (Math.abs(this.vx) <= friction * dt) {
-        this.vx = 0;
+      if (Math.abs(lateralVel) <= friction * dt) {
+        lateralVel = 0;
       } else {
-        this.vx -= Math.sign(this.vx) * friction * dt;
+        lateralVel -= Math.sign(lateralVel) * friction * dt;
       }
     }
 
@@ -94,9 +108,9 @@ class Player {
       this._jumpBufferTimer = Math.max(0, this._jumpBufferTimer - dt);
     }
 
-    // Trigger jump
+    // Trigger jump opposite to gravity (screen up)
     if (this._jumpBufferTimer > 0 && this._coyoteTimer > 0) {
-      this.vy = -this.cfg.JUMP_FORCE;
+      gravVel = -this.cfg.JUMP_FORCE;
       this.grounded = false;
       this._coyoteTimer = 0;
       this._jumpBufferTimer = 0;
@@ -106,15 +120,19 @@ class Player {
     }
 
     // Variable jump height when releasing jump early
-    if (!input.jumpHeld && this.vy < -this.cfg.JUMP_FORCE * 0.45) {
-      this.vy += this.cfg.GRAVITY * 1.4 * dt;
+    if (!input.jumpHeld && gravVel < -this.cfg.JUMP_FORCE * 0.45) {
+      gravVel += this.cfg.GRAVITY * 1.4 * dt;
     }
 
-    // Apply gravity
-    this.vy = Math.min(this.vy + this.cfg.GRAVITY * dt, this.cfg.MAX_FALL_SPEED);
+    // Apply gravity along gravDir
+    gravVel = Math.min(gravVel + this.cfg.GRAVITY * dt, this.cfg.MAX_FALL_SPEED);
+
+    // Recompose world velocity
+    this.vx = rightDir.x * lateralVel + gravDir.x * gravVel;
+    this.vy = rightDir.y * lateralVel + gravDir.y * gravVel;
 
     // Move & resolve collisions using the dedicated CollisionSystem
-    CollisionSystem.resolvePlayer(this, dt, solids);
+    CollisionSystem.resolvePlayer(this, dt, solids, gravDir);
 
     // Scale landing squash based on vertical impact speed
     if (this.justLanded) {
@@ -123,6 +141,10 @@ class Player {
       this.scaleY = 0.88 - impact * 0.2;
     }
 
+    // Re-read post-collision screen-local velocity for animations
+    lateralVel = this.vx * rightDir.x + this.vy * rightDir.y;
+    gravVel = this.vx * gravDir.x + this.vy * gravDir.y;
+
     // Update animation state and spring scale back to normal
     this.animTime += dt;
     const lerpSpeed = Math.min(1, dt * 12);
@@ -130,8 +152,8 @@ class Player {
     this.scaleY += (1 - this.scaleY) * lerpSpeed;
 
     if (!this.grounded) {
-      this.animState = this.vy < 0 ? "jump" : "fall";
-    } else if (Math.abs(this.vx) > 12) {
+      this.animState = gravVel < 0 ? "jump" : "fall";
+    } else if (Math.abs(lateralVel) > 12) {
       this.animState = "run";
     } else {
       this.animState = "idle";

@@ -291,12 +291,12 @@ class Renderer {
   }
 
   /**
-   * Draws the player character with procedural squash/stretch and facing eyes.
+   * Draws the player character upright relative to current world rotation.
    */
-  drawPlayer(player) {
+  drawPlayer(player, worldAngle = 0) {
     const { ctx, config } = this;
     const cx = player.x + player.w / 2;
-    const bottomY = player.y + player.h;
+    const cy = player.y + player.h / 2;
 
     // Idle breathing / run bob
     let bobY = 0;
@@ -316,9 +316,11 @@ class Renderer {
     }
 
     ctx.save();
-    ctx.translate(cx, bottomY);
-    ctx.rotate(tilt);
+    ctx.translate(cx, cy);
+    // Keep character visually upright relative to gravity/screen
+    ctx.rotate(-worldAngle + tilt);
     ctx.scale(player.scaleX, player.scaleY);
+    ctx.translate(0, player.h / 2);
 
     // Subtle feet/legs
     ctx.fillStyle = config.COLORS.PLAYER_OUTLINE;
@@ -359,7 +361,7 @@ class Renderer {
     this.withWorldTransform(state.worldAngle, state.pivot, () => {
       this.drawLevel(level, state.elapsedTime);
       if (player) {
-        this.drawPlayer(player);
+        this.drawPlayer(player, state.worldAngle);
       }
     });
 
@@ -391,7 +393,7 @@ class Renderer {
     ctx.textBaseline = "top";
     ctx.fillText(`FPS: ${state.fps}`, 14, 12);
     ctx.fillText(`STATE: ${state.mode.toUpperCase()}`, 14, 28);
-    ctx.fillText(`PHASE: 6 — ROTATION CONTROLS`, 14, 44);
+    ctx.fillText(`PHASE: 7 — GRAVITY`, 14, 44);
     ctx.fillText(`CONTACT: ${contact}  |  ANGLE: ${angleDeg}°`, 14, 60);
     ctx.fillText(`MOVE: A/D or ←/→  |  JUMP: W/↑/SPACE  |  ROTATE: Q/Z (↺) E/C (↻)`, 14, 76);
     ctx.restore();

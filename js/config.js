@@ -15,6 +15,20 @@ const GAME_CONFIG = Object.freeze({
     MAX_DELTA_TIME: 0.05, // Clamp dt to 50ms to prevent huge simulation jumps
   },
 
+  // Player physics & dimensions
+  PLAYER: {
+    WIDTH: 22,
+    HEIGHT: 28,
+    MAX_SPEED: 195,
+    ACCEL: 1400,
+    AIR_ACCEL: 950,
+    FRICTION: 1200,
+    AIR_DRAG: 220,
+    JUMP_FORCE: 370,
+    GRAVITY: 980,
+    MAX_FALL_SPEED: 560,
+  },
+
   // Theme & visual palette
   COLORS: {
     BACKGROUND: "#0b101b",
@@ -29,6 +43,9 @@ const GAME_CONFIG = Object.freeze({
     PLATFORM_TOP: "#74b9ff",
     OBSTACLE: "#f56565",
     OBSTACLE_DARK: "#9b2c2c",
+    PLAYER_BODY: "#63b3ed",
+    PLAYER_OUTLINE: "#e6edf3",
+    PLAYER_EYE: "#0b101b",
     SPAWN: "#4fd1c5",
     GOAL: "#f6e05e",
     ACCENT: "#4fd1c5",

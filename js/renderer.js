@@ -288,13 +288,76 @@ class Renderer {
   }
 
   /**
-   * Renders the full frame based on current game state and level.
+   * Draws the player character with procedural squash/stretch and facing eyes.
    */
-  renderFrame(state, level) {
+  drawPlayer(player) {
+    const { ctx, config } = this;
+    const cx = player.x + player.w / 2;
+    const bottomY = player.y + player.h;
+
+    // Idle breathing / run bob
+    let bobY = 0;
+    let tilt = 0;
+    let legSwing = 0;
+
+    if (player.animState === "idle") {
+      bobY = Math.sin(player.animTime * 4) * 1.2;
+    } else if (player.animState === "run") {
+      bobY = Math.abs(Math.sin(player.animTime * 14)) * -2.5;
+      tilt = player.facing * 0.08;
+      legSwing = Math.sin(player.animTime * 16) * 4;
+    } else if (player.animState === "jump") {
+      tilt = player.facing * 0.05;
+    } else if (player.animState === "fall") {
+      tilt = -player.facing * 0.04;
+    }
+
+    ctx.save();
+    ctx.translate(cx, bottomY);
+    ctx.rotate(tilt);
+    ctx.scale(player.scaleX, player.scaleY);
+
+    // Subtle feet/legs
+    ctx.fillStyle = config.COLORS.PLAYER_OUTLINE;
+    ctx.beginPath();
+    ctx.roundRect(-7 + legSwing * 0.5, -5, 5, 5, 2);
+    ctx.roundRect(2 - legSwing * 0.5, -5, 5, 5, 2);
+    ctx.fill();
+
+    // Main rounded body
+    const bodyW = player.w;
+    const bodyH = player.h - 4;
+    ctx.fillStyle = config.COLORS.PLAYER_BODY;
+    ctx.strokeStyle = config.COLORS.PLAYER_OUTLINE;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-bodyW / 2, -bodyH - 2 + bobY, bodyW, bodyH, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Expressive eyes facing movement direction
+    const eyeOffsetX = player.facing * 3.5;
+    const eyeY = -bodyH + 7 + bobY;
+    ctx.fillStyle = config.COLORS.PLAYER_EYE;
+    ctx.beginPath();
+    ctx.arc(eyeOffsetX - 3.5, eyeY, 2.2, 0, Math.PI * 2);
+    ctx.arc(eyeOffsetX + 3.5, eyeY, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  /**
+   * Renders the full frame based on current game state, level, and player.
+   */
+  renderFrame(state, level, player) {
     this.drawBackground(state.elapsedTime);
 
     this.withWorldTransform(state.worldAngle, () => {
       this.drawLevel(level, state.elapsedTime);
+      if (player) {
+        this.drawPlayer(player);
+      }
     });
 
     if (this.config.DEBUG.SHOW_FPS) {
@@ -314,7 +377,8 @@ class Renderer {
     ctx.textBaseline = "top";
     ctx.fillText(`FPS: ${state.fps}`, 14, 12);
     ctx.fillText(`STATE: ${state.mode.toUpperCase()}`, 14, 28);
-    ctx.fillText(`PHASE: 2 — ENVIRONMENT`, 14, 44);
+    ctx.fillText(`PHASE: 3 — PLAYER`, 14, 44);
+    ctx.fillText(`MOVE: A/D or ←/→  |  JUMP: W / ↑ / SPACE`, 14, 60);
     ctx.restore();
   }
 }

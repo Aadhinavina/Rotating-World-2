@@ -5,10 +5,12 @@ class Game {
   constructor(canvas, config) {
     this.config = config;
     this.renderer = new Renderer(canvas, config);
+    this.input = new InputHandler();
     this.level = new Level();
+    this.player = new Player(this.level.spawn, config);
 
     this.state = {
-      mode: "ready", // 'ready' | 'playing' | 'paused'
+      mode: "playing", // 'ready' | 'playing' | 'paused'
       worldAngle: 0,
       elapsedTime: 0,
       fps: 0,
@@ -86,12 +88,15 @@ class Game {
    */
   update(dt) {
     this.state.elapsedTime += dt;
+    if (this.state.mode === "playing") {
+      this.player.update(dt, this.input, this.level.getSolids());
+    }
   }
 
   /**
    * Renders the current frame.
    */
   render() {
-    this.renderer.renderFrame(this.state, this.level);
+    this.renderer.renderFrame(this.state, this.level, this.player);
   }
 }

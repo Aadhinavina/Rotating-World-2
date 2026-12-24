@@ -11,7 +11,7 @@ class Game {
     this.player = new Player(this.level.spawn, config);
 
     this.state = {
-      mode: "playing", // 'playing' | 'dead' | 'won' | 'all_won'
+      mode: "playing", // 'playing' | 'dead' | 'gameover' | 'won' | 'all_won'
       levelNumber: this.level.number,
       levelName: this.level.name,
       worldAngle: 0,
@@ -20,6 +20,8 @@ class Game {
       rotateCooldown: 0,
       deathTimer: 0,
       deaths: 0,
+      lives: 3,
+      maxLives: 3,
       rotations: 0,
       rotationsRemaining: this.level.maxRotations,
       maxRotations: this.level.maxRotations,
@@ -110,8 +112,8 @@ class Game {
     if (this.input.consumeRestart()) {
       if (this.state.mode === "won" && this.levelIndex + 1 < Level.count) {
         this._loadLevel(this.levelIndex + 1, false);
-      } else if (this.state.mode === "all_won") {
-        this._loadLevel(0, true);
+      } else if (this.state.mode === "all_won" || this.state.mode === "gameover") {
+        this._loadLevel(this.state.mode === "all_won" ? 0 : this.levelIndex, this.state.mode === "all_won");
       } else {
         this._respawnPlayer(false);
       }
@@ -186,10 +188,16 @@ class Game {
     // Check static and moving hazard collisions
     const hitObstacle = CollisionSystem.checkObstacles(this.player, this.level.getHazards());
     if (hitObstacle) {
-      this.state.mode = "dead";
-      this.state.deathTimer = 0.65;
       this.state.deaths += 1;
+      this.state.lives = Math.max(0, this.state.lives - 1);
       this.state.score = Math.max(0, this.state.score - 50);
+
+      if (this.state.lives <= 0) {
+        this.state.mode = "gameover";
+      } else {
+        this.state.mode = "dead";
+        this.state.deathTimer = 0.65;
+      }
       return;
     }
 
@@ -236,6 +244,9 @@ class Game {
     this.state.deathTimer = 0;
     this.state.maxRotations = this.level.maxRotations;
     this.state.rotationsRemaining = this.level.maxRotations;
+    if (resetStats || this.state.lives <= 0) {
+      this.state.lives = this.state.maxLives;
+    }
     if (resetStats) {
       this.state.deaths = 0;
       this.state.rotations = 0;

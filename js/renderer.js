@@ -462,17 +462,23 @@ class Renderer {
     this.drawRotationEnergyHud(state);
 
     if (state.mode === "dead") {
-      this.drawOverlay("HAZARD HIT", "Recovering... (-50 pts)", "rgba(155, 44, 44, 0.42)");
+      this.drawOverlay("HAZARD HIT", `Lives left: ${state.lives}  —  Recovering... (-50 pts)`, "rgba(155, 44, 44, 0.42)");
+    } else if (state.mode === "gameover") {
+      this.drawOverlay(
+        "GAME OVER",
+        `Score: ${state.score}  |  Time: ${this._formatTime(state.runTime)}  —  Press Enter / R to Retry Level`,
+        "rgba(24, 10, 14, 0.82)"
+      );
     } else if (state.mode === "won") {
       this.drawOverlay(
         `LEVEL ${state.levelNumber} COMPLETE!`,
-        `Score: ${state.score}  |  Time: ${state.runTime.toFixed(1)}s  |  Deaths: ${state.deaths}  —  Press Enter / R for Next Level`,
+        `Score: ${state.score}  |  Time: ${this._formatTime(state.runTime)}  |  Deaths: ${state.deaths}  —  Press Enter / R to Continue`,
         "rgba(15, 23, 42, 0.72)"
       );
     } else if (state.mode === "all_won") {
       this.drawOverlay(
         "ALL LEVELS COMPLETE!",
-        `Final Score: ${state.score}  |  Total Time: ${state.runTime.toFixed(1)}s  |  Deaths: ${state.deaths}  —  Press Enter / R to Play Again`,
+        `Final Score: ${state.score}  |  Total Time: ${this._formatTime(state.runTime)}  |  Deaths: ${state.deaths}  —  Press Enter / R to Play Again`,
         "rgba(15, 23, 42, 0.78)"
       );
     }
@@ -579,7 +585,8 @@ class Renderer {
 
     ctx.fillStyle = config.COLORS.TEXT_MUTED;
     ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillText(`STATUS: ${status}  |  FPS: ${state.fps}`, 18, 50);
+    const hearts = "♥".repeat(state.lives) + "♡".repeat(Math.max(0, state.maxLives - state.lives));
+    ctx.fillText(`LIVES: ${hearts}  |  ${status}`, 18, 50);
 
     // Top-center: Prominent Timer
     ctx.textAlign = "center";

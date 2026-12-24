@@ -51,10 +51,11 @@ class Renderer {
     this.canvas.width = Math.round(this.logicalWidth * this.dpr);
     this.canvas.height = Math.round(this.logicalHeight * this.dpr);
 
-    // Compute CSS display size preserving aspect ratio with container padding
-    const padding = 32;
-    const availableWidth = Math.max(320, window.innerWidth - padding);
-    const availableHeight = Math.max(180, window.innerHeight - padding);
+    // Compute CSS display size preserving aspect ratio with container padding & nav bar
+    const paddingX = 32;
+    const paddingY = 88;
+    const availableWidth = Math.max(320, window.innerWidth - paddingX);
+    const availableHeight = Math.max(180, window.innerHeight - paddingY);
     const aspect = this.logicalWidth / this.logicalHeight;
 
     let displayWidth = availableWidth;

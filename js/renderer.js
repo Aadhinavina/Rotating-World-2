@@ -167,6 +167,19 @@ class Renderer {
       this.drawArenaGrid(h);
     }
 
+    // In-world guided hints (for starter levels)
+    if (level.hints && level.hints.length > 0) {
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "rgba(230, 237, 243, 0.55)";
+      for (const hint of level.hints) {
+        ctx.fillText(hint.text, hint.x, hint.y);
+      }
+      ctx.restore();
+    }
+
     // Spawn marker pad
     ctx.save();
     ctx.strokeStyle = config.COLORS.SPAWN;
@@ -452,7 +465,7 @@ class Renderer {
     ctx.textBaseline = "top";
     ctx.fillText(`FPS: ${state.fps}  |  TIME: ${state.runTime.toFixed(1)}s`, 14, 12);
     ctx.fillText(`STATE: ${state.mode.toUpperCase()}  |  DEATHS: ${state.deaths}  |  ROT: ${state.rotations}`, 14, 28);
-    ctx.fillText(`PHASE: 10 — CORE LOOP`, 14, 44);
+    ctx.fillText(`PHASE: 11 — LEVEL 1 (FIRST TURN)`, 14, 44);
     ctx.fillText(`CONTACT: ${contact}  |  ANGLE: ${angleDeg}°`, 14, 60);
     ctx.fillText(`MOVE: A/D or ←/→  |  JUMP: W/↑/SPACE  |  ROTATE: Q/Z (↺) E/C (↻)  |  R: RESET`, 14, 76);
     ctx.restore();

@@ -5,6 +5,7 @@ class Game {
   constructor(canvas, config) {
     this.config = config;
     this.renderer = new Renderer(canvas, config);
+    this.level = new Level();
 
     this.state = {
       mode: "ready", // 'ready' | 'playing' | 'paused'
@@ -85,14 +86,12 @@ class Game {
    */
   update(dt) {
     this.state.elapsedTime += dt;
-    // Gentle idle rotation to verify world transform pipeline
-    this.state.worldAngle += dt * 0.6;
   }
 
   /**
    * Renders the current frame.
    */
   render() {
-    this.renderer.renderFrame(this.state);
+    this.renderer.renderFrame(this.state, this.level);
   }
 }

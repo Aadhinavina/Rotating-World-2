@@ -1,5 +1,5 @@
 /**
- * Handles HTML5 Canvas sizing, DPI scaling, and frame rendering.
+ * Handles HTML5 Canvas sizing, DPI scaling, background, and level rendering.
  */
 class Renderer {
   constructor(canvas, config) {
@@ -11,7 +11,34 @@ class Renderer {
     this.logicalHeight = config.CANVAS.HEIGHT;
     this.dpr = 1;
 
+    // Pre-generate deterministic background stars for atmosphere
+    this.stars = this._createStarfield(90);
+
     this.resize();
+  }
+
+  /**
+   * Generates a fixed starfield so the background looks rich without jitter.
+   */
+  _createStarfield(count) {
+    const stars = [];
+    let seed = 42;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let i = 0; i < count; i++) {
+      stars.push({
+        x: rand() * this.logicalWidth,
+        y: rand() * this.logicalHeight,
+        radius: 0.7 + rand() * 1.6,
+        alpha: 0.25 + rand() * 0.55,
+        twinkleSpeed: 0.8 + rand() * 1.8,
+        phase: rand() * Math.PI * 2,
+      });
+    }
+    return stars;
   }
 
   /**
@@ -46,31 +73,65 @@ class Renderer {
   }
 
   /**
-   * Clears the canvas and fills the base background.
+   * Draws the layered atmospheric background behind the rotating arena.
    */
-  clear() {
+  drawBackground(elapsedTime) {
     const { ctx, logicalWidth, logicalHeight, config } = this;
-    ctx.fillStyle = config.COLORS.BACKGROUND;
+
+    // Deep space / twilight radial gradient
+    const grad = ctx.createRadialGradient(
+      logicalWidth / 2,
+      logicalHeight / 2,
+      40,
+      logicalWidth / 2,
+      logicalHeight / 2,
+      logicalWidth * 0.65
+    );
+    grad.addColorStop(0, config.COLORS.BACKGROUND_MID);
+    grad.addColorStop(1, config.COLORS.BACKGROUND);
+
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, logicalWidth, logicalHeight);
+
+    // Subtle twinkling stars
+    ctx.save();
+    for (const star of this.stars) {
+      const twinkle = 0.7 + 0.3 * Math.sin(elapsedTime * star.twinkleSpeed + star.phase);
+      ctx.fillStyle = `rgba(215, 232, 255, ${(star.alpha * twinkle).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Subtle concentric rotation guide ring
+    ctx.save();
+    ctx.strokeStyle = config.COLORS.ACCENT_SOFT;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([8, 10]);
+    ctx.beginPath();
+    ctx.arc(logicalWidth / 2, logicalHeight / 2, 238, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }
 
   /**
-   * Draws a subtle reference grid useful during development.
+   * Draws a subtle reference grid inside the arena.
    */
-  drawGrid(spacing = 48) {
-    const { ctx, logicalWidth, logicalHeight, config } = this;
+  drawArenaGrid(halfSize, spacing = 36) {
+    const { ctx, config } = this;
     ctx.save();
     ctx.strokeStyle = config.COLORS.GRID_LINE;
     ctx.lineWidth = 1;
 
     ctx.beginPath();
-    for (let x = 0; x <= logicalWidth; x += spacing) {
-      ctx.moveTo(x + 0.5, 0);
-      ctx.lineTo(x + 0.5, logicalHeight);
+    for (let x = -halfSize; x <= halfSize; x += spacing) {
+      ctx.moveTo(x, -halfSize);
+      ctx.lineTo(x, halfSize);
     }
-    for (let y = 0; y <= logicalHeight; y += spacing) {
-      ctx.moveTo(0, y + 0.5);
-      ctx.lineTo(logicalWidth, y + 0.5);
+    for (let y = -halfSize; y <= halfSize; y += spacing) {
+      ctx.moveTo(-halfSize, y);
+      ctx.lineTo(halfSize, y);
     }
     ctx.stroke();
     ctx.restore();
@@ -89,49 +150,152 @@ class Renderer {
   }
 
   /**
-   * Renders the full frame based on current game state.
+   * Renders the single-screen level geometry (arena, ground, walls, platforms, obstacles).
    */
-  renderFrame(state) {
-    this.clear();
+  drawLevel(level, elapsedTime) {
+    const { ctx, config } = this;
+    const h = level.halfSize;
 
-    if (this.config.DEBUG.SHOW_GRID) {
-      this.drawGrid();
+    // Inner arena backdrop
+    ctx.fillStyle = config.COLORS.ARENA_BG;
+    ctx.fillRect(-h, -h, h * 2, h * 2);
+
+    if (config.DEBUG.SHOW_GRID) {
+      this.drawArenaGrid(h);
     }
 
-    // Centered rotating reference ring (verifies transform & loop)
-    this.withWorldTransform(state.worldAngle, (ctx) => {
-      ctx.strokeStyle = this.config.COLORS.ACCENT_SOFT;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(0, 0, 110, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.strokeStyle = this.config.COLORS.ACCENT;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, 0, 110, -Math.PI / 4, Math.PI / 4);
-      ctx.stroke();
-
-      ctx.fillStyle = this.config.COLORS.ACCENT;
-      ctx.beginPath();
-      ctx.arc(110, 0, 5, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // Center title readout
-    const { ctx, logicalWidth, logicalHeight, config } = this;
+    // Spawn marker pad
     ctx.save();
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
-    ctx.fillStyle = config.COLORS.TEXT_PRIMARY;
-    ctx.font = "700 28px system-ui, -apple-system, sans-serif";
-    ctx.fillText(config.TITLE, logicalWidth / 2, logicalHeight / 2 - 10);
-
-    ctx.fillStyle = config.COLORS.TEXT_MUTED;
-    ctx.font = "400 14px system-ui, -apple-system, sans-serif";
-    ctx.fillText("Phase 1 Initialized — Rendering System Active", logicalWidth / 2, logicalHeight / 2 + 22);
+    ctx.strokeStyle = config.COLORS.SPAWN;
+    ctx.lineWidth = 2;
+    ctx.fillStyle = "rgba(79, 209, 197, 0.14)";
+    ctx.beginPath();
+    ctx.roundRect(level.spawn.x - 16, h - 8, 32, 8, 3);
+    ctx.fill();
+    ctx.stroke();
     ctx.restore();
+
+    // Animated goal portal
+    const pulse = 1 + 0.08 * Math.sin(elapsedTime * 3.2);
+    ctx.save();
+    ctx.translate(level.goal.x, level.goal.y);
+    ctx.fillStyle = "rgba(246, 224, 94, 0.18)";
+    ctx.beginPath();
+    ctx.arc(0, 0, level.goal.radius * 1.45 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = config.COLORS.GOAL;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, level.goal.radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = config.COLORS.GOAL;
+    ctx.beginPath();
+    ctx.arc(0, 0, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Internal platforms
+    for (const plat of level.platforms) {
+      // Subtle drop shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+      ctx.fillRect(plat.x + 2, plat.y + 4, plat.w, plat.h);
+
+      // Platform body
+      ctx.fillStyle = config.COLORS.PLATFORM;
+      ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+
+      // Top surface highlight
+      ctx.fillStyle = config.COLORS.PLATFORM_TOP;
+      ctx.fillRect(plat.x, plat.y, plat.w, 3);
+
+      // Crisp border
+      ctx.strokeStyle = config.COLORS.WALL_BORDER;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+    }
+
+    // Obstacles (spike strips)
+    for (const obs of level.obstacles) {
+      this.drawSpikeStrip(obs);
+    }
+
+    // Outer boundary walls
+    for (const wall of level.walls) {
+      ctx.fillStyle = config.COLORS.WALL;
+      ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
+      ctx.strokeStyle = config.COLORS.WALL_BORDER;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(wall.x, wall.y, wall.w, wall.h);
+    }
+
+    // Primary ground floor
+    const g = level.ground;
+    ctx.fillStyle = config.COLORS.GROUND;
+    ctx.fillRect(g.x, g.y, g.w, g.h);
+    ctx.fillStyle = config.COLORS.GROUND_TOP;
+    ctx.fillRect(g.x, g.y, g.w, 3);
+    ctx.strokeStyle = config.COLORS.WALL_BORDER;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(g.x, g.y, g.w, g.h);
+  }
+
+  /**
+   * Draws a strip of triangular spikes facing up, down, left, or right.
+   */
+  drawSpikeStrip(obs) {
+    const { ctx, config } = this;
+    const isHorizontal = obs.direction === "up" || obs.direction === "down";
+    const span = isHorizontal ? obs.w : obs.h;
+    const spikeSize = 12;
+    const count = Math.max(1, Math.floor(span / spikeSize));
+    const step = span / count;
+
+    ctx.save();
+    ctx.fillStyle = config.COLORS.OBSTACLE;
+    ctx.strokeStyle = config.COLORS.OBSTACLE_DARK;
+    ctx.lineWidth = 1;
+
+    for (let i = 0; i < count; i++) {
+      ctx.beginPath();
+      if (obs.direction === "up") {
+        const x = obs.x + i * step;
+        ctx.moveTo(x, obs.y + obs.h);
+        ctx.lineTo(x + step / 2, obs.y);
+        ctx.lineTo(x + step, obs.y + obs.h);
+      } else if (obs.direction === "down") {
+        const x = obs.x + i * step;
+        ctx.moveTo(x, obs.y);
+        ctx.lineTo(x + step / 2, obs.y + obs.h);
+        ctx.lineTo(x + step, obs.y);
+      } else if (obs.direction === "left") {
+        const y = obs.y + i * step;
+        ctx.moveTo(obs.x + obs.w, y);
+        ctx.lineTo(obs.x, y + step / 2);
+        ctx.lineTo(obs.x + obs.w, y + step);
+      } else {
+        const y = obs.y + i * step;
+        ctx.moveTo(obs.x, y);
+        ctx.lineTo(obs.x + obs.w, y + step / 2);
+        ctx.lineTo(obs.x, y + step);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Renders the full frame based on current game state and level.
+   */
+  renderFrame(state, level) {
+    this.drawBackground(state.elapsedTime);
+
+    this.withWorldTransform(state.worldAngle, () => {
+      this.drawLevel(level, state.elapsedTime);
+    });
 
     if (this.config.DEBUG.SHOW_FPS) {
       this.drawDebugHud(state);
@@ -150,6 +314,7 @@ class Renderer {
     ctx.textBaseline = "top";
     ctx.fillText(`FPS: ${state.fps}`, 14, 12);
     ctx.fillText(`STATE: ${state.mode.toUpperCase()}`, 14, 28);
+    ctx.fillText(`PHASE: 2 — ENVIRONMENT`, 14, 44);
     ctx.restore();
   }
 }
